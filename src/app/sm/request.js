@@ -74,7 +74,7 @@ function RequestScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: UI.bg }}>
         <StatusBar style="light" />
-        <NavyHeader title={`Request #${id}`} />
+        <NavyHeader title={`Request #yubi${id}`} />
         <Loading />
       </View>
     );
@@ -114,7 +114,7 @@ function RequestScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: UI.bg }}>
       <StatusBar style="light" />
-      <NavyHeader title={`Request #${d.RequestID}`} subtitle={d.RequestType === 'RENEW' ? 'Renewal' : 'New subscription'} />
+      <NavyHeader title={`Request #yubi${d.RequestID}`} subtitle={d.RequestType === 'RENEW' ? 'Renewal' : 'New subscription'} />
       <Screen scroll>
         <View style={styles.panel}>
           <KeyValue label="Name" value={d.FullName} />

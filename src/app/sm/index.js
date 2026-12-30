@@ -188,7 +188,7 @@ function SmHome() {
                 style={({ pressed }) => [styles.listRow, idx === rows.length - 1 && { borderBottomWidth: 0 }, pressed && { backgroundColor: '#f6faf9' }]}
               >
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle}>#{r.RequestID} · {r.FullName}</Text>
+                  <Text style={styles.rowTitle}>#yubi{r.RequestID} · {r.FullName}</Text>
                   <Text style={styles.rowSub}>{r.Mobile} · {r.PlanName} · {inr(r.Amount)}</Text>
                   <Text style={styles.rowMeta}>{subDateTime(r.CreatedOn)}</Text>
                 </View>
@@ -244,8 +244,9 @@ const styles = StyleSheet.create({
   },
 
   kpiCard: {
-    backgroundColor: UI.card, borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: UI.line, borderTopWidth: 3,
+    flex: 1, backgroundColor: UI.card, borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: UI.line, borderTopWidth: 3, minHeight: 112,
+    justifyContent: 'space-between',
   },
   kpiIcon: {
     width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 10,

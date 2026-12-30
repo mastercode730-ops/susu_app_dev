@@ -40,6 +40,7 @@ function getPicker() {
 }
 
 const MAX_CHARS = 6 * 1024 * 1024;
+const fmtReqId = (id) => `#yubi${String(id == null ? '' : id).replace(/\D/g, '')}`;
 
 function Stepper({ step }) {
   const items = [
@@ -123,15 +124,16 @@ function CopyRow({ label, value, copy, highlight }) {
 
 function StatusCheck({ initialMobile, initialId }) {
   const [mobile, setMobile] = useState(initialMobile || '');
-  const [rid, setRid] = useState(initialId ? String(initialId) : '');
+  const [rid, setRid] = useState(initialId ? fmtReqId(initialId) : '');
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState(null);
-  useEffect(() => { if (initialId) setRid(String(initialId)); }, [initialId]);
+  useEffect(() => { if (initialId) setRid(fmtReqId(initialId)); }, [initialId]);
   useEffect(() => { if (initialMobile) setMobile(initialMobile); }, [initialMobile]);
   const check = async () => {
-    if (!/^\d{10}$/.test(mobile) || !rid) { toast('Mobile aur Request ID dono daalein', 'error'); return; }
+    const cleanId = rid.replace(/\D/g, '');
+    if (!/^\d{10}$/.test(mobile) || !cleanId) { toast('Mobile aur Request ID dono daalein', 'error'); return; }
     setBusy(true);
-    const r = await api.get('/api/subscription/request-status', { mobile, requestId: rid }, { auth: false });
+    const r = await api.get('/api/subscription/request-status', { mobile, requestId: cleanId }, { auth: false });
     setBusy(false);
     setRes(r);
   };
@@ -145,7 +147,7 @@ function StatusCheck({ initialMobile, initialId }) {
       <Text style={styles.panelSub}>Use the same mobile number you entered while submitting your payment proof.</Text>
       <Row gap={10}>
         <Field label="Mobile Number" value={mobile} onChangeText={(v) => setMobile(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={10} placeholder="10-digit" containerStyle={{ flex: 1.3 }} />
-        <Field label="Request ID" value={rid} onChangeText={(v) => setRid(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="e.g. 1001" containerStyle={{ flex: 1 }} />
+        <Field label="Request ID" value={rid} onChangeText={setRid} autoCapitalize="none" placeholder="e.g. #yubi1001" containerStyle={{ flex: 1 }} />
       </Row>
       <Pressable onPress={check} disabled={busy} style={({ pressed }) => [styles.navyBtn, pressed && { opacity: 0.9 }, busy && { opacity: 0.6 }]}>
         <Text style={styles.btnText}>{busy ? 'Checking…' : 'Check Status'}</Text>
@@ -154,7 +156,7 @@ function StatusCheck({ initialMobile, initialId }) {
       {d ? (
         <View style={styles.statusBox}>
           <Row justify="space-between" style={{ marginBottom: 8 }}>
-            <Text style={styles.bold}>#{d.RequestID} · {d.PlanName}</Text>
+            <Text style={styles.bold}>{fmtReqId(d.RequestID)} · {d.PlanName}</Text>
             <Badge text={d.Status} tone={tone} />
           </Row>
           {d.Remarks ? <Text style={styles.remarksText}>Remarks: {d.Remarks}</Text> : null}
@@ -478,17 +480,17 @@ export default function Subscribe() {
                 Save your Request ID below. After Super Manager verification, your subscription will be activated.
               </Text>
               <View style={styles.ridBox}>
-                <Text style={styles.rid}>#{done.requestId}</Text>
+                <Text style={styles.rid}>{fmtReqId(done.requestId)}</Text>
               </View>
               <View style={[styles.navRow, { width: '100%' }]}>
-                <Pressable onPress={() => router.replace('/login')} style={styles.ghostBtn}>
-                  <Text style={styles.ghostBtnText}>Go to Login</Text>
-                </Pressable>
                 <Pressable
                   onPress={() => { setDone(null); setShot(null); setUtr(''); setNotes(''); setStep(1); }}
-                  style={[styles.tealBtn, { flex: 1.2 }]}
+                  style={styles.ghostBtn}
                 >
-                  <Text style={styles.btnText}>Submit Another</Text>
+                  <Text style={styles.ghostBtnText}>Submit Another</Text>
+                </Pressable>
+                <Pressable onPress={() => router.replace('/login')} style={[styles.tealBtn, { flex: 1.2 }]}>
+                  <Text style={styles.btnText}>Go to Login</Text>
                 </Pressable>
               </View>
             </View>
@@ -538,7 +540,7 @@ const styles = StyleSheet.create({
   stpLine: { flex: 1, height: 2, backgroundColor: UI.line, marginHorizontal: 8 },
 
   fieldLabel: { fontSize: 13, fontWeight: weight.bold, color: UI.navy, marginBottom: 8 },
-  typeRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+  typeRow: { flexDirection: 'row', gap: 10, marginBottom: 14, alignItems: 'stretch' },
   typeCard: {
     flex: 1, borderWidth: 1.5, borderColor: UI.line2, borderRadius: 12, padding: 12,
     backgroundColor: '#fff', gap: 4,
