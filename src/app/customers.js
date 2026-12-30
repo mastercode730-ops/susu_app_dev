@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
@@ -10,7 +10,7 @@ import { param } from '../lib/nav';
 import { isTrue, onlyDecimal, onlyDigits } from '../lib/format';
 import { Avatar, Badge, Button, CheckRow, EmptyState, Field, Header, Loading, Row, Segmented, tap } from '../ui/kit';
 import { SelectField, Sheet } from '../ui/Sheet';
-import { toast } from '../ui/Toast';
+import { planLimitToast, toast } from '../ui/Toast';
 import { colors, font, radius, shadow, space, weight } from '../theme';
 
 const BLANK = {
@@ -216,6 +216,7 @@ function CustomerForm({ form, setForm, customers, onSaved }) {
     const r = editing ? await api.post('/api/customer/update', body) : await api.post('/api/customer', body);
     setBusy(false);
     if (r?.success) { toast(editing ? 'Contact updated!' : 'Contact saved!'); setForm(null); onSaved(); }
+    else if (r?.code === 'PLAN_LIMIT') planLimitToast(r.message, () => { setForm(null); router.push('/my-subscription'); });
     else toast(r?.message || 'Error saving contact', 'error');
   };
 

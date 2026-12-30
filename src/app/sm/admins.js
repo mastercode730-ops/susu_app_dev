@@ -178,7 +178,7 @@ function AdminsScreen() {
         {mode === 'history' ? (history === null ? <Loading inline /> : history.length === 0 ? <Text style={styles.body}>No history</Text> : history.map((h) => (
           <View key={h.HistoryID} style={styles.hist}>
             <Row justify="space-between"><Text style={styles.histTitle}>{h.Action}{h.PlanName ? ` · ${h.PlanName}` : ''}</Text><Text style={styles.meta}>{subDateTime(h.CreatedOn)}</Text></Row>
-            {h.StartDate ? <Text style={styles.meta}>{subDate(h.StartDate)} → {subDate(h.EndDate)}{h.Amount != null ? ` · ${inr(h.Amount)}` : ''}</Text> : null}
+            {h.StartDate ? <Text style={styles.meta}>{subDate(h.StartDate)} → {subDate(h.EndDate)}{h.Amount != null ? ` · ${inr(h.Amount)}` : ''}{h.fRequestID ? ` · #yubi${h.fRequestID}` : ''}</Text> : null}
             {h.Remarks ? <Text style={styles.meta}>{h.Remarks}</Text> : null}
           </View>
         ))) : null}

@@ -8,7 +8,7 @@ import Guard from '../components/Guard';
 import { isTrue, onlyDigits } from '../lib/format';
 import { Avatar, Badge, Button, CheckRow, EmptyState, Field, Header, Loading, Row, SwitchRow, tap } from '../ui/kit';
 import { Sheet } from '../ui/Sheet';
-import { toast } from '../ui/Toast';
+import { planLimitToast, toast } from '../ui/Toast';
 import { colors, font, radius, shadow, space, weight } from '../theme';
 
 // AccessRight columns ↔ request keys (subusers.html saveAccessRights).
@@ -51,6 +51,7 @@ function SubUsersScreen() {
     const r = form.id ? await api.put(`/api/admin/subusers/${form.id}`, body) : await api.post('/api/admin/subusers', body);
     setBusy(false);
     if (r?.success) { toast(form.id ? 'Data Updated Successfully!' : 'Data Saved Successfully!'); setForm(null); load(); }
+    else if (r?.code === 'PLAN_LIMIT') planLimitToast(r.message, () => { setForm(null); router.push('/my-subscription'); });
     else toast(r?.message || 'Something Went Wrong!', 'error');
   };
 
