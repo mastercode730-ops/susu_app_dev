@@ -1,16 +1,32 @@
 // Subscribed Admins: filter, extend plan, block/unblock, reset password.
 import React, { useCallback, useEffect, useState } from 'react';
-import { Linking, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../api/client';
 import SmGuard from '../../components/SmGuard';
 import { useDebounced } from '../../lib/hooks';
 import { daysLeftText, durText, genPassword, inr, subDate, subDateTime } from '../../lib/subscription';
-import { Badge, Button, Card, Chip, EmptyState, Field, Header, Loading, Row, Screen } from '../../ui/kit';
+import { Badge, Button, EmptyState, Field, Loading, Row, Screen } from '../../ui/kit';
 import { SelectField, Sheet } from '../../ui/Sheet';
 import { toast } from '../../ui/Toast';
-import { colors, font, radius, space, weight } from '../../theme';
+import { font, space, weight } from '../../theme';
+
+const UI = {
+  navy: '#10243e',
+  teal: '#0e7c6b',
+  tealDark: '#0a6355',
+  tealSoft: '#e6f4f1',
+  bg: '#f4f7fb',
+  card: '#ffffff',
+  ink: '#1c2b3a',
+  muted: '#5b6b7c',
+  faint: '#8494a7',
+  line: '#dbe3ec',
+  line2: '#c3d0de',
+};
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -29,6 +45,7 @@ function stateOf(a) {
 }
 
 function AdminsScreen() {
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
   const [filter, setFilter] = useState(String(params.filter || 'all'));
   const [q, setQ] = useState('');
@@ -82,20 +99,37 @@ function AdminsScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Header title="Admins" subtitle={rows ? `${rows.length} shown` : ' '} />
+    <View style={{ flex: 1, backgroundColor: UI.bg }}>
+      <StatusBar style="light" />
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+        <Pressable onPress={() => router.back()} hitSlop={10} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={20} color="#fff" />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.headerTitle}>Subscribed Admins</Text>
+          <Text style={styles.headerSub}>{rows ? `${rows.length} shown` : 'Loading…'}</Text>
+        </View>
+      </View>
+
       <Screen scroll>
         <Row gap={6} wrap style={{ marginBottom: space.sm }}>
-          {FILTERS.map((f) => <Chip key={f.key} label={f.label} small selected={filter === f.key} onPress={() => setFilter(f.key)} />)}
+          {FILTERS.map((f) => {
+            const on = filter === f.key;
+            return (
+              <Pressable key={f.key} onPress={() => setFilter(f.key)} style={[styles.chip, on && styles.chipOn]}>
+                <Text style={[styles.chipText, on && styles.chipTextOn]}>{f.label}</Text>
+              </Pressable>
+            );
+          })}
         </Row>
         <View style={styles.search}>
-          <Ionicons name="search" size={16} color={colors.faint} />
-          <TextInput value={q} onChangeText={setQ} placeholder="Search mobile, name or UID…" placeholderTextColor={colors.faint} style={styles.searchInput} />
+          <Ionicons name="search" size={16} color={UI.faint} />
+          <TextInput value={q} onChangeText={setQ} placeholder="Search mobile, name or UID…" placeholderTextColor={UI.faint} style={styles.searchInput} />
         </View>
         {rows === null ? <Loading inline /> : rows.length === 0 ? <EmptyState icon="people-outline" title="No admins" /> : rows.map((a) => {
           const [st, tone] = stateOf(a);
           return (
-            <Card key={a.UID}>
+            <View key={a.UID} style={styles.card}>
               <Row justify="space-between">
                 <View style={{ flex: 1 }}>
                   <Text style={styles.name}>{a.FullName || a.Mobile} <Text style={styles.uid}>#{a.UID}</Text></Text>
@@ -106,12 +140,12 @@ function AdminsScreen() {
                 <Badge text={st} tone={tone} />
               </Row>
               <Row gap={6} style={{ marginTop: space.md }}>
-                <Button size="sm" title="Extend" variant="success" onPress={() => open(a, 'extend')} style={{ flex: 1 }} />
+                <Button size="sm" title="Extend" onPress={() => open(a, 'extend')} style={{ flex: 1, backgroundColor: UI.teal }} />
                 <Button size="sm" title={isBlocked(a) ? 'Unblock' : 'Block'} variant={isBlocked(a) ? 'successSoft' : 'dangerSoft'} onPress={() => open(a, 'block')} style={{ flex: 1 }} />
                 <Button size="sm" icon="key-outline" variant="outline" onPress={() => open(a, 'password')} />
                 <Button size="sm" icon="time-outline" variant="outline" onPress={() => open(a, 'history')} />
               </Row>
-            </Card>
+            </View>
           );
         })}
       </Screen>
@@ -124,7 +158,7 @@ function AdminsScreen() {
         footer={mode && mode !== 'history' ? (
           <Row gap={10}>
             <Button title="Cancel" variant="outline" onPress={close} style={{ flex: 1 }} />
-            <Button title={mode === 'block' ? (sel && isBlocked(sel) ? 'Unblock' : 'Block') : mode === 'password' ? 'Reset & share' : 'Extend'} variant={mode === 'block' && sel && !isBlocked(sel) ? 'danger' : 'success'} loading={busy} onPress={run} style={{ flex: 1.3 }} />
+            <Button title={mode === 'block' ? (sel && isBlocked(sel) ? 'Unblock' : 'Block') : mode === 'password' ? 'Reset & share' : 'Extend'} variant={mode === 'block' && sel && !isBlocked(sel) ? 'danger' : 'success'} loading={busy} onPress={run} style={{ flex: 1.3, ...(mode !== 'block' ? { backgroundColor: UI.teal } : {}) }} />
           </Row>
         ) : null}
       >
@@ -158,12 +192,39 @@ export default function SmAdmins() {
 }
 
 const styles = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md, height: 42, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.border, marginBottom: space.sm },
-  searchInput: { flex: 1, fontSize: font.base, color: colors.text, paddingVertical: 0 },
-  name: { fontSize: font.md, fontWeight: weight.heavy, color: colors.text },
-  uid: { fontSize: font.xs, color: colors.faint },
-  meta: { fontSize: font.xs, color: colors.muted, marginTop: 2 },
-  body: { fontSize: font.base, color: colors.textSoft, lineHeight: 21 },
-  hist: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  histTitle: { fontWeight: weight.bold, color: colors.text },
+  header: {
+    backgroundColor: UI.navy, flexDirection: 'row', alignItems: 'center', gap: 12,
+    paddingHorizontal: space.lg, paddingBottom: 14,
+  },
+  backBtn: {
+    width: 38, height: 38, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  headerTitle: { color: '#fff', fontSize: 18, fontWeight: weight.heavy },
+  headerSub: { color: '#b9c9da', fontSize: 12.5, marginTop: 1 },
+
+  chip: {
+    backgroundColor: UI.card, borderWidth: 1, borderColor: UI.line2,
+    borderRadius: 99, paddingHorizontal: 13, paddingVertical: 6,
+  },
+  chipOn: { backgroundColor: UI.navy, borderColor: UI.navy },
+  chipText: { fontSize: 12.5, fontWeight: weight.bold, color: UI.muted },
+  chipTextOn: { color: '#fff' },
+
+  search: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: UI.card,
+    borderRadius: 12, height: 44, paddingHorizontal: 13, borderWidth: 1, borderColor: UI.line2, marginBottom: space.sm,
+  },
+  searchInput: { flex: 1, fontSize: font.base, color: UI.ink, paddingVertical: 0 },
+
+  card: {
+    backgroundColor: UI.card, borderRadius: 14, padding: space.lg,
+    borderWidth: 1, borderColor: UI.line, marginBottom: space.sm,
+  },
+  name: { fontSize: font.md, fontWeight: weight.heavy, color: UI.navy },
+  uid: { fontSize: font.xs, color: UI.faint },
+  meta: { fontSize: font.xs, color: UI.muted, marginTop: 2 },
+  body: { fontSize: font.base, color: UI.ink, lineHeight: 21 },
+  hist: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: UI.line },
+  histTitle: { fontWeight: weight.bold, color: UI.navy },
 });
